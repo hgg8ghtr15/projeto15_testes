@@ -1,0 +1,44 @@
+# Anotações do Projeto (projeto15_testes)
+
+## 📌 Stack e Ferramentas Atuais
+- **Node.js + TypeScript**: Linguagem principal e ambiente de execução.
+- **Jest**: Framework principal de testes escolhido.
+- **Supertest**: Biblioteca para testar requisições HTTP (rotas do backend) sem a necessidade de escutar (listen) em uma porta real.
+
+## 📦 Dependências Configuradas
+- `tsx`, `ts-node`, `ts-jest`: Ferramentas para executar e compilar TypeScript diretamente, tanto no start (`dev`) quanto nos testes no Jest.
+- `jest` e `@types/jest`: O framework de testes em si e as definições de tipos.
+- `supertest` e `@types/supertest`: Biblioteca e tipos para realizar testes de integração em rotas do App/Express/HTTP.
+
+## ⚙️ Arquivos de Configuração Básica
+- **`jest.config.ts`**: Diz ao Jest para usar o `ts-jest` internamente para compilar TypeScript. Configura o `testEnvironment: "node"` (ideal para APIs) e o `bail: true` para parar no primeiro erro de teste.
+- **`package.json`**: Adicionamos o script de testes `"test:dev": "jest --watchAll"` para rodar os testes sempre em modo de "observação", re-executando ao alterar os arquivos.
+
+## 🏛️ Estrutura e Boas Práticas (Avançadas)
+
+### 1. Separação de Rotas e Servidor (App vs Server)
+- Quando testamos rotas (com `supertest`), nós **não** queremos rodar um `app.listen(...)` na porta da máquina real. Queremos testar a aplicação em memória.
+- Por isso, dividimos em 2 arquivos:
+  - **`app.ts`**: Cria toda a estrutura do servidor e gerencia rotas (`http.createServer(...)`), mas **não usa `.listen()`**. Ele é perfeito para exportar para ser importado pelos nossos testes (como `export { app }`).
+  - **`server.ts`**: Apenas importa o seu `app` pronto do arquivo acima e faz o real `app.listen(3333, ...)`.
+
+### 2. Estrutura dos Testes Básicos e Hooks (Jest)
+No arquivo `sum.test.ts`, vimos conceitos importantíssimos sobre os blocos:
+- Utilizamos `describe("...")` para criar "blocos" de testes, agrupando contextos logicamente.
+- Utilizamos `it("...")` (que é sinônimo de `test("...")`) para declarar e rodar cada teste individual (ex: `"soma"`).
+- **Hooks de Ciclo de Vida**:
+  - `beforeAll(() => {})`: Executa uma única vez **antes** de todos os testes do bloco rodarem. Muito útil para ligar transações com o SQLite/Postgres ou inicializar dados iniciais que são usados por todos.
+  - `afterAll(() => {})`: Executa uma única vez **depois** de todos os testes (do bloco ou globais) finalizarem. Útil para limpar/reverter dados do banco de dados (ex: fechar conexões) após todo o teste ter acontecido.
+  - *(Existem também `beforeEach` e `afterEach`, que repetem o processo para CASDA teste rodado dentro do arquivo)*.
+- **Asserções (Expectativas)**:
+  - A forma de validar valores no Jest é usando `expect(recebido).toBe(esperado)` ou `expect(recebido).toEqual(esperado)` para Objetos/Arrays.
+
+### 3. Testes de Integração em APIs (Supertest)
+No arquivo `products.test.ts`, aplicamos o **Supertest** na prática:
+1. Em vez de testar funções simples (como o `sum`), nós chamamos `request(app)` enviando nosso arquivo de definição principal (o `app`).
+2. O SuperTest permite invocar `get("/products")`, `post`, `put`, usando chamadas assíncronas (`async / await`). Isso simula perfeitamente uma requisição de um Frontend ou Postman!
+3. **Validação de respostas HTTP**:
+  - Verificação de Código Status (200, 401, 500 etc.): `expect(response.statusCode).toBe(200)`
+  - Verificação de Retorno Físico: `expect(response.text).toEqual(JSON.stringify({...}))`. *(Nota: como você rodou `.text`, transformou a string. Mas poderia receber como Objeto usando `response.body` com `.toHaveProperty("...")` ou `.toHaveLength(3)` em arrays, o que é ótimo para testes muito grandes!)*
+
+Boa sorte nos testes contínuos! 🚀
